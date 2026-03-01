@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guardian Neural | Mission Control</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0b10;
+            --panel: #12141d;
+            --accent: #00f2ff;
+            --text: #e0e6ed;
+            --text-dim: #94a3b8;
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        #app {
+            display: grid;
+            grid-template-columns: 300px 1fr 350px;
+            grid-template-rows: 60px 1fr 200px;
+            height: 100vh;
+            gap: 10px;
+            padding: 10px;
+        }
+
+        /* Panels */
+        .panel {
+            background: var(--panel);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 8px;
+            padding: 15px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            background: linear-gradient(90deg, #12141d 0%, #1a1d29 100%);
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .logo { font-weight: 600; font-size: 1.2rem; letter-spacing: 2px; color: var(--accent); }
+
+        /* Metrics Grid */
+        .metrics-bar { display: flex; gap: 30px; font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; }
+        .metric { display: flex; flex-direction: column; }
+        .metric label { font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; }
+        .metric span { color: var(--accent); }
+
+        /* Sidebar - Agents */
+        #agents-list { flex: 1; overflow-y: auto; }
+        .agent-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: rgba(255,255,255,0.02);
+            border-radius: 6px;
+            border-left: 3px solid var(--text-dim);
+        }
+        .agent-item.running { border-left-color: var(--success); }
+        .agent-item.error { border-left-color: var(--error); }
+        .agent-item h4 { font-size: 0.9rem; margin-bottom: 4px; }
+        .agent-status { font-size: 0.75rem; text-transform: uppercase; font-weight: 600; }
+
+        /* Main View - Logs */
+        #log-container {
+            flex: 1;
+            background: #050609;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            padding: 10px;
+            overflow-y: auto;
+            border-radius: 4px;
+        }
+        .log-entry { margin-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.02); padding-bottom: 2px; }
+        .log-time { color: var(--text-dim); margin-right: 10px; }
+        .log-source { color: var(--accent); font-weight: 600; margin-right: 10px; }
+        .log-level-INFO { color: #88ccff; }
+        .log-level-WARNING { color: var(--warning); }
+        .log-level-ERROR { color: var(--error); }
+
+        /* Right - System Status */
+        .system-status { display: flex; flex-direction: column; gap: 15px; }
+        .status-card {
+            padding: 15px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 6px;
+        }
+        .status-header { font-size: 0.8rem; color: var(--text-dim); margin-bottom: 5px; text-transform: uppercase; }
+        .status-value { font-size: 1.1rem; font-weight: 600; }
+
+        /* Bottom - Console/Alerts */
+        #alerts-panel { grid-column: 1 / -1; }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <header class="panel">
+            <div class="logo">GUARDIAN NEURAL // ACE v2.0</div>
+            <div class="metrics-bar" id="top-metrics">
+                <div class="metric"><label>CPU</label><span id="cpu-val">0%</span></div>
+                <div class="metric"><label>RAM</label><span id="ram-val">0%</span></div>
+                <div class="metric"><label>UPTIME</label><span id="uptime-val">00:00:00</span></div>
+            </div>
+        </header>
+
+        <aside class="panel">
+            <h3 style="margin-bottom: 15px; font-size: 1rem;">SWARM STATUS</h3>
+            <div id="agents-list">
+                <!-- Agents injected here -->
+            </div>
+        </aside>
+
+        <main class="panel">
+            <h3 style="margin-bottom: 10px; font-size: 1rem;">KERNEL LOG STREAM</h3>
+            <div id="log-container">
+                <!-- Logs injected here -->
+            </div>
+        </main>
+
+        <section class="panel system-status">
+            <h3 style="margin-bottom: 15px; font-size: 1rem;">INTEGRATIONS</h3>
+            <div class="status-card">
+                <div class="status-header">Gemini API</div>
+                <div class="status-value" id="gemini-status">CONNECTING...</div>
+            </div>
+            <div class="status-card">
+                <div class="status-header">Telegram Bot</div>
+                <div class="status-value" id="telegram-status">DISCONNECTED</div>
+            </div>
+            <div class="status-card">
+                <div class="status-header">Ngrok Tunnel</div>
+                <div class="status-value" id="ngrok-status">INACTIVE</div>
+            </div>
+        </section>
+
+        <footer class="panel" id="alerts-panel">
+            <h3 style="margin-bottom: 10px; font-size: 0.9rem; color: var(--warning);">PENDING INTENTS (SANDBOX)</h3>
+            <div id="alerts-list" style="display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px;">
+                <p style="color: var(--text-dim); font-size: 0.8rem;">No high-risk actions pending.</p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        const ws = new WebSocket('ws://127.0.0.1:8765');
+        const logsBox = document.getElementById('log-container');
+        const agentsBox = document.getElementById('agents-list');
+
+        ws.onopen = () => {
+            addLog('SYSTEM', 'INFO', 'Connected to WebSocket Server');
+        };
+
+        ws.onmessage = (event) => {
+            const msg = JSON.parse(event.data);
+            
+            if (msg.type === 'metrics') {
+                document.getElementById('cpu-val').innerText = msg.data.cpu_percent + '%';
+                document.getElementById('ram-val').innerText = msg.data.ram_percent + '%';
+            } else if (msg.type === 'log') {
+                addLog(msg.source, msg.level, msg.message);
+            } else if (msg.type === 'agents') {
+                renderAgents(msg.data);
+            }
+        };
+
+        function addLog(source, level, message) {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            const time = new Date().toLocaleTimeString();
+            entry.innerHTML = `<span class="log-time">[${time}]</span><span class="log-source">${source}</span><span class="log-level-${level}">${level}:</span> ${message}`;
+            logsBox.appendChild(entry);
+            logsBox.scrollTop = logsBox.scrollHeight;
+        }
+
+        function renderAgents(agents) {
+            agentsBox.innerHTML = '';
+            agents.forEach(agent => {
+                const item = document.createElement('div');
+                item.className = `agent-item ${agent.status}`;
+                item.innerHTML = `<h4>${agent.id}</h4><div class="agent-status">${agent.status}</div>`;
+                agentsBox.appendChild(item);
+            });
+        }
+    </script>
+</body>
+</html>
